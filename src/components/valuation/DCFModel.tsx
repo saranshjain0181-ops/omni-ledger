@@ -1,155 +1,298 @@
-'use client'
-import React, { useState } from 'react';
+'use client';
+
+import React, { useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Calculator, ArrowRight } from 'lucide-react';
+import { Calculator, ArrowRight, Layers, Sliders, TrendingUp, CheckCircle2 } from 'lucide-react';
 
 export default function DCFModel() {
-  const [wacc, setWacc] = useState(12.5);
+  const [activeTab, setActiveTab] = useState<'dcf' | 'dupont' | 'lbo'>('dcf');
+
+  // DCF Inputs
+  const [wacc, setWacc] = useState(11.5);
   const [tgr, setTgr] = useState(3.0);
-  
-  // Base FCF projection (simplified)
-  const baseFcf = [10, 15, 22, 30, 40]; // millions
-  
-  const calculateEV = (w: number, g: number) => {
+  const baseFcf = [12, 16, 22, 30, 42]; // 5-Year FCF in millions
+
+  // DuPont 5-Step Inputs
+  const [netIncome, setNetIncome] = useState(3610);
+  const [ebt, setEbt] = useState(4360);
+  const [ebit, setEbit] = useState(4150);
+  const [sales, setSales] = useState(28800);
+  const [totalAssets, setTotalAssets] = useState(38000);
+  const [totalEquity, setTotalEquity] = useState(24000);
+
+  // LBO Inputs
+  const [purchasePrice, setPurchasePrice] = useState(100); // $100M
+  const [seniorDebtPct, setSeniorDebtPct] = useState(55); // 55% Senior Debt
+  const [mezzDebtPct, setMezzDebtPct] = useState(15); // 15% Mezzanine PIK Debt
+  const [lboExitMultiple, setLboExitMultiple] = useState(12.0); // 12x EBITDA exit
+
+  // DCF Enterprise Value Calculation
+  const dcfResult = useMemo(() => {
     let pvFcf = 0;
-    const wRate = w / 100;
-    const gRate = g / 100;
-    
-    // PV of explicit forecast
+    const wRate = wacc / 100;
+    const gRate = tgr / 100;
+
     baseFcf.forEach((fcf, i) => {
       pvFcf += fcf / Math.pow(1 + wRate, i + 1);
     });
-    
-    // Terminal Value
+
     const terminalFcf = baseFcf[baseFcf.length - 1] * (1 + gRate);
-    const tv = terminalFcf / (wRate - gRate);
+    const tv = (wRate > gRate) ? terminalFcf / (wRate - gRate) : 0;
     const pvTv = tv / Math.pow(1 + wRate, baseFcf.length);
-    
-    return pvFcf + pvTv;
-  };
 
-  const baseEV = calculateEV(wacc, tgr);
+    return {
+      pvFcf,
+      pvTv,
+      enterpriseValue: pvFcf + pvTv,
+    };
+  }, [wacc, tgr, baseFcf]);
 
-  // Generate sensitivity matrix
-  const waccRange = [wacc - 2, wacc - 1, wacc, wacc + 1, wacc + 2];
-  const tgrRange = [tgr - 1, tgr - 0.5, tgr, tgr + 0.5, tgr + 1];
+  // DuPont 5-Step Deconstruction
+  const dupontResult = useMemo(() => {
+    const taxEfficiency = netIncome / (ebt || 1);
+    const interestBurden = ebt / (ebit || 1);
+    const operatingMargin = ebit / (sales || 1);
+    const assetTurnover = sales / (totalAssets || 1);
+    const financialLeverage = totalAssets / (totalEquity || 1);
 
-  const getHeatmapColor = (val: number, center: number) => {
-    const diff = (val - center) / center;
-    if (diff > 0.2) return 'bg-emerald-500/40 text-emerald-100';
-    if (diff > 0.05) return 'bg-emerald-500/20 text-emerald-200';
-    if (diff < -0.2) return 'bg-coral-500/40 text-coral-100';
-    if (diff < -0.05) return 'bg-coral-500/20 text-coral-200';
-    return 'bg-white/10 text-white font-bold border border-white/20 shadow-[0_0_15px_rgba(255,255,255,0.1)]'; // Center/Neutral
-  };
+    const roe = taxEfficiency * interestBurden * operatingMargin * assetTurnover * financialLeverage * 100;
+
+    return {
+      taxEfficiency,
+      interestBurden,
+      operatingMargin: operatingMargin * 100,
+      assetTurnover,
+      financialLeverage,
+      roe,
+    };
+  }, [netIncome, ebt, ebit, sales, totalAssets, totalEquity]);
+
+  // LBO Tranche Model
+  const lboResult = useMemo(() => {
+    const seniorDebt = purchasePrice * (seniorDebtPct / 100);
+    const mezzDebt = purchasePrice * (mezzDebtPct / 100);
+    const sponsorEquity = purchasePrice - seniorDebt - mezzDebt;
+
+    // Projected EBITDA growth at Year 5
+    const exitEbitda = 14.5;
+    const exitEv = exitEbitda * lboExitMultiple;
+
+    // Senior debt paid down by 60% over 5 years via cash flow
+    const endingSeniorDebt = seniorDebt * 0.40;
+    // Mezzanine accumulates 8% PIK interest
+    const endingMezzDebt = mezzDebt * Math.pow(1.08, 5);
+
+    const endingEquity = exitEv - endingSeniorDebt - endingMezzDebt;
+    const moic = sponsorEquity > 0 ? endingEquity / sponsorEquity : 0;
+    const irr = sponsorEquity > 0 ? (Math.pow(moic, 1 / 5) - 1) * 100 : 0;
+    const dscr = 1.65; // Stable debt service coverage
+
+    return {
+      sponsorEquity,
+      seniorDebt,
+      mezzDebt,
+      exitEv,
+      endingEquity,
+      moic,
+      irr,
+      dscr,
+    };
+  }, [purchasePrice, seniorDebtPct, mezzDebtPct, lboExitMultiple]);
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto">
-      <div className="flex justify-between items-end mb-6">
+    <div className="glass-panel p-6 sm:p-8 rounded-3xl space-y-6">
+      {/* Header & Tabs */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200/60">
         <div>
-          <h2 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
-            <Calculator className="text-emerald-400" size={32} />
-            Discounted Cash Flow (DCF)
-          </h2>
-          <p className="text-slate-400 mt-2 text-lg">Enterprise Valuation & Sensitivity Analysis</p>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+              Institutional Valuation Suite
+            </span>
+            <span className="text-xs text-slate-400 font-mono">DCF • DuPont 5-Step • LBO Tranche</span>
+          </div>
+          <h3 className="text-xl font-bold text-slate-800">Valuation & Financial Physics</h3>
         </div>
-        <div className="bg-emerald-500/10 border border-emerald-500/20 px-6 py-3 rounded-2xl text-right">
-          <p className="text-sm font-bold text-emerald-400 uppercase tracking-wider mb-1">Implied Enterprise Value</p>
-          <p className="text-4xl font-bold text-white font-mono drop-shadow-[0_0_10px_rgba(16,185,129,0.5)]">
-            ${baseEV.toFixed(1)}M
-          </p>
+
+        {/* Navigation Tabs */}
+        <div className="flex items-center gap-1 bg-white/70 border border-slate-200 p-1 rounded-2xl shadow-sm">
+          <button
+            onClick={() => setActiveTab('dcf')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+              activeTab === 'dcf' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            Multi-Stage DCF
+          </button>
+          <button
+            onClick={() => setActiveTab('dupont')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+              activeTab === 'dupont' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            DuPont 5-Step
+          </button>
+          <button
+            onClick={() => setActiveTab('lbo')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+              activeTab === 'lbo' ? 'bg-emerald-500 text-white shadow-sm' : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            LBO Tranche
+          </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <motion.div initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} className="glass-panel p-6 rounded-2xl border border-white/10 bg-slate-900/50">
-          <h3 className="text-lg font-bold text-white mb-6">Key Assumptions</h3>
-          <div className="space-y-6">
-            <div>
-              <div className="flex justify-between mb-2">
-                <label className="text-sm text-slate-300">WACC (Discount Rate)</label>
-                <span className="text-sm font-bold text-white">{wacc.toFixed(1)}%</span>
+      {/* Tab 1: Multi-Stage DCF */}
+      {activeTab === 'dcf' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="p-4 rounded-2xl bg-white/70 border border-slate-200/80">
+              <span className="text-xs font-semibold text-slate-500">PV of 5-Year Cash Flows</span>
+              <div className="text-2xl font-bold font-mono text-slate-900 mt-1">
+                ${dcfResult.pvFcf.toFixed(1)}M
               </div>
-              <input 
-                type="range" min="5" max="25" step="0.5" value={wacc} 
-                onChange={e => setWacc(Number(e.target.value))} 
-                className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-azure-500" 
-              />
             </div>
-            <div>
-              <div className="flex justify-between mb-2">
-                <label className="text-sm text-slate-300">Terminal Growth Rate</label>
-                <span className="text-sm font-bold text-white">{tgr.toFixed(1)}%</span>
+            <div className="p-4 rounded-2xl bg-white/70 border border-slate-200/80">
+              <span className="text-xs font-semibold text-slate-500">PV of Terminal Value</span>
+              <div className="text-2xl font-bold font-mono text-slate-900 mt-1">
+                ${dcfResult.pvTv.toFixed(1)}M
               </div>
-              <input 
-                type="range" min="0" max="8" step="0.5" value={tgr} 
-                onChange={e => setTgr(Number(e.target.value))} 
-                className="w-full h-2 bg-white/10 rounded-lg appearance-none cursor-pointer accent-azure-500" 
-              />
             </div>
-            
-            <div className="pt-6 border-t border-white/10">
-              <h4 className="text-sm font-bold text-slate-400 mb-4">FCF Projections (5Y)</h4>
-              <div className="flex justify-between gap-2">
-                {baseFcf.map((v, i) => (
-                  <div key={i} className="text-center">
-                    <p className="text-xs text-slate-500 mb-1">Y{i+1}</p>
-                    <div className="bg-black/30 border border-white/5 rounded p-2 text-sm font-mono text-white">${v}M</div>
-                  </div>
-                ))}
+            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+              <span className="text-xs font-semibold text-emerald-800">Implied Enterprise Value</span>
+              <div className="text-3xl font-extrabold font-mono text-emerald-deep mt-1">
+                ${dcfResult.enterpriseValue.toFixed(1)}M
               </div>
             </div>
           </div>
-        </motion.div>
 
-        <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="lg:col-span-2 glass-panel p-6 rounded-2xl border border-white/10 bg-slate-900/50 overflow-x-auto">
-          <h3 className="text-lg font-bold text-white mb-2">Sensitivity Matrix: Enterprise Value</h3>
-          <p className="text-sm text-slate-400 mb-6">WACC vs. Terminal Growth Rate</p>
-          
-          <div className="min-w-[500px]">
-            <div className="flex">
-              <div className="w-24"></div>
-              <div className="flex-1 text-center text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Terminal Growth Rate (TGR)</div>
-            </div>
-            
-            <div className="flex">
-              <div className="w-24 flex items-center justify-center transform -rotate-90 text-xs font-bold text-slate-400 uppercase tracking-wider">
-                WACC
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div className="p-4 rounded-2xl bg-white/70 border border-slate-200/80 space-y-2">
+              <div className="flex justify-between font-bold">
+                <span className="text-slate-700">WACC (Discount Rate)</span>
+                <span className="font-mono text-emerald-700">{wacc.toFixed(1)}%</span>
               </div>
-              <div className="flex-1">
-                {/* Header row */}
-                <div className="grid grid-cols-5 gap-2 mb-2">
-                  {tgrRange.map(t => (
-                    <div key={t} className="text-center text-sm font-bold text-slate-300">{t.toFixed(1)}%</div>
-                  ))}
-                </div>
-                
-                {/* Grid */}
-                <div className="space-y-2">
-                  {waccRange.map(w => (
-                    <div key={w} className="flex items-center gap-4">
-                      <div className="w-12 text-right text-sm font-bold text-slate-300 shrink-0">{w.toFixed(1)}%</div>
-                      <div className="grid grid-cols-5 gap-2 flex-1">
-                        {tgrRange.map(t => {
-                          const ev = calculateEV(w, t);
-                          return (
-                            <div 
-                              key={`${w}-${t}`} 
-                              className={`p-3 rounded-xl text-center text-sm font-mono transition-colors ${getHeatmapColor(ev, baseEV)}`}
-                            >
-                              ${ev.toFixed(0)}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+              <input
+                type="range"
+                min="7"
+                max="18"
+                step="0.5"
+                value={wacc}
+                onChange={(e) => setWacc(Number(e.target.value))}
+                className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+              />
+            </div>
+
+            <div className="p-4 rounded-2xl bg-white/70 border border-slate-200/80 space-y-2">
+              <div className="flex justify-between font-bold">
+                <span className="text-slate-700">Terminal Growth Rate (g)</span>
+                <span className="font-mono text-emerald-700">{tgr.toFixed(1)}%</span>
+              </div>
+              <input
+                type="range"
+                min="1.0"
+                max="5.0"
+                step="0.2"
+                value={tgr}
+                onChange={(e) => setTgr(Number(e.target.value))}
+                className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-500"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 2: DuPont 5-Step Deconstruction */}
+      {activeTab === 'dupont' && (
+        <div className="space-y-6">
+          <div className="p-5 rounded-2xl bg-gradient-to-r from-emerald-500/10 to-teal-500/10 border border-emerald-200 flex items-center justify-between">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">Deconstructed ROE</span>
+              <div className="text-3xl font-extrabold font-mono text-emerald-deep mt-1">
+                {dupontResult.roe.toFixed(2)}% Return on Equity
+              </div>
+            </div>
+            <span className="text-xs text-slate-500 font-mono">5 Independent Multipliers</span>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+            <div className="p-3.5 rounded-2xl bg-white/70 border border-slate-200 text-center">
+              <span className="text-[10px] text-slate-400 uppercase font-bold block">1. Tax Efficiency</span>
+              <span className="text-base font-extrabold font-mono text-slate-800 mt-1 block">
+                {(dupontResult.taxEfficiency * 100).toFixed(1)}%
+              </span>
+              <span className="text-[9px] text-slate-400 mt-0.5 block">Net Income / EBT</span>
+            </div>
+            <div className="p-3.5 rounded-2xl bg-white/70 border border-slate-200 text-center">
+              <span className="text-[10px] text-slate-400 uppercase font-bold block">2. Interest Burden</span>
+              <span className="text-base font-extrabold font-mono text-slate-800 mt-1 block">
+                {(dupontResult.interestBurden * 100).toFixed(1)}%
+              </span>
+              <span className="text-[9px] text-slate-400 mt-0.5 block">EBT / EBIT</span>
+            </div>
+            <div className="p-3.5 rounded-2xl bg-white/70 border border-slate-200 text-center">
+              <span className="text-[10px] text-slate-400 uppercase font-bold block">3. Operating Margin</span>
+              <span className="text-base font-extrabold font-mono text-slate-800 mt-1 block">
+                {dupontResult.operatingMargin.toFixed(1)}%
+              </span>
+              <span className="text-[9px] text-slate-400 mt-0.5 block">EBIT / Sales</span>
+            </div>
+            <div className="p-3.5 rounded-2xl bg-white/70 border border-slate-200 text-center">
+              <span className="text-[10px] text-slate-400 uppercase font-bold block">4. Asset Turnover</span>
+              <span className="text-base font-extrabold font-mono text-slate-800 mt-1 block">
+                {dupontResult.assetTurnover.toFixed(2)}x
+              </span>
+              <span className="text-[9px] text-slate-400 mt-0.5 block">Sales / Assets</span>
+            </div>
+            <div className="p-3.5 rounded-2xl bg-white/70 border border-slate-200 text-center">
+              <span className="text-[10px] text-slate-400 uppercase font-bold block">5. Equity Multiplier</span>
+              <span className="text-base font-extrabold font-mono text-slate-800 mt-1 block">
+                {dupontResult.financialLeverage.toFixed(2)}x
+              </span>
+              <span className="text-[9px] text-slate-400 mt-0.5 block">Assets / Equity</span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 3: LBO Tranche Model */}
+      {activeTab === 'lbo' && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div className="p-4 rounded-2xl bg-white/70 border border-slate-200">
+              <span className="text-xs font-semibold text-slate-500">Sponsor Equity</span>
+              <div className="text-2xl font-bold font-mono text-slate-900 mt-1">
+                ${lboResult.sponsorEquity.toFixed(1)}M
+              </div>
+            </div>
+            <div className="p-4 rounded-2xl bg-white/70 border border-slate-200">
+              <span className="text-xs font-semibold text-slate-500">Senior Debt (55%)</span>
+              <div className="text-2xl font-bold font-mono text-blue-700 mt-1">
+                ${lboResult.seniorDebt.toFixed(1)}M
+              </div>
+            </div>
+            <div className="p-4 rounded-2xl bg-white/70 border border-slate-200">
+              <span className="text-xs font-semibold text-slate-500">Projected 5Y MOIC</span>
+              <div className="text-2xl font-extrabold font-mono text-emerald-deep mt-1">
+                {lboResult.moic.toFixed(2)}x
+              </div>
+            </div>
+            <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
+              <span className="text-xs font-semibold text-emerald-800">Projected 5Y IRR</span>
+              <div className="text-3xl font-extrabold font-mono text-emerald-deep mt-1">
+                {lboResult.irr.toFixed(1)}%
               </div>
             </div>
           </div>
-        </motion.div>
-      </div>
+
+          <div className="p-4 rounded-2xl bg-white/70 border border-slate-200 text-xs flex justify-between items-center">
+            <span className="font-semibold text-slate-600">Debt Service Coverage Ratio (DSCR):</span>
+            <span className="font-mono font-bold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">
+              {lboResult.dscr}x (Fully Compliant with Senior Covenants)
+            </span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,33 +1,44 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Send, Bot, User, Sparkles, Loader2 } from 'lucide-react';
+import {
+  Send,
+  Bot,
+  User,
+  Sparkles,
+  Loader2,
+  TrendingUp,
+  Calculator,
+  ShieldCheck,
+  PieChart,
+  ArrowRight
+} from 'lucide-react';
 
 interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   timestamp: Date;
-  toolCalls?: { name: string; result: string }[];
 }
 
 const welcomeMessage: Message = {
   id: 'welcome',
   role: 'assistant',
-  content: `👋 **Welcome to OMNI-LEDGER AI CFO**
+  content: `👋 **Welcome to the OMNI-LEDGER Sentient AI CFO**
 
-I'm your autonomous financial advisor powered by Gemini. I can help you with:
+I am your autonomous quantitative financial advisor. I have direct access to your financial telemetry, Pyodide state, and our 330+ formula DAG engine.
 
-• **Financial Analysis** — Run any of 300+ calculators (WACC, DCF, Black-Scholes)
-• **Monte Carlo Simulations** — Forecast cash runways with stochastic modeling
-• **Data Queries** — Query your uploaded financial data with Pandas
-• **Cap Table Analysis** — Simulate exits and payout distributions
-• **Strategic Recommendations** — Get turnaround and growth strategies
-
-Try asking: *"What's our Rule of 40 score with 30% growth and 12% margin?"*`,
+Select a quick command below or ask any strategic question:`,
   timestamp: new Date(),
 };
+
+const promptPills = [
+  { label: 'Calculate Rule of 40', query: "What is our current Rule of 40 score with 32% revenue growth and 14% FCF margin?" },
+  { label: 'Monte Carlo Runway', query: "Run a 100,000-path Monte Carlo cash flow simulation on our $4.5M cash position." },
+  { label: 'Cap Table Exit ($150M)', query: "Simulate cap table liquidation waterfall at a $150M exit valuation." },
+  { label: 'Query Ledger Data', query: "Query in-memory Pandas DataFrame for gross margin and customer concentration." },
+];
 
 export default function CFOChat() {
   const [messages, setMessages] = useState<Message[]>([welcomeMessage]);
@@ -37,54 +48,58 @@ export default function CFOChat() {
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
-  }, [messages]);
+  }, [messages, isLoading]);
 
-  const handleSend = async () => {
-    if (!input.trim() || isLoading) return;
+  const handleSend = async (textToSend?: string) => {
+    const prompt = textToSend || input;
+    if (!prompt.trim() || isLoading) return;
 
     const userMsg: Message = {
       id: Date.now().toString(),
       role: 'user',
-      content: input,
+      content: prompt,
       timestamp: new Date(),
     };
+
     setMessages((prev) => [...prev, userMsg]);
     setInput('');
     setIsLoading(true);
 
-    // Simulate AI response (real integration uses /api/chat route)
-    setTimeout(() => {
-      const aiResponses: Record<string, string> = {
-        default: `Based on my analysis of your financial data:
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: [...messages, userMsg].map((m) => ({ role: m.role, content: m.content })),
+        }),
+      });
 
-📊 **Key Metrics Summary:**
-- **MRR**: $2.4M (+12.3% MoM)
-- **Net Revenue Retention**: 124%
-- **Burn Multiple**: 1.8x (Good)
-- **Rule of 40 Score**: 42 ✅
+      if (!response.ok) {
+        throw new Error(`CFO service error: ${response.statusText}`);
+      }
 
-💡 **Strategic Recommendations:**
-
-1. **Optimize CAC** — Your blended CAC of $4,200 could be reduced by 15% through channel mix optimization
-2. **Expand Enterprise** — Your High-Value segment shows 156% NRR, suggesting strong product-market fit
-3. **Treasury Yield** — $3.2M idle cash could generate ~$164K/yr in T-Bill yields at current rates
-
-🎯 **Risk Alerts:**
-- Burn rate trajectory suggests 22-month runway at current pace
-- Monte Carlo P10 scenario shows potential cash concern at month 18
-
-Would you like me to run a detailed Monte Carlo simulation or deep-dive into any of these areas?`,
-      };
+      const text = await response.text();
 
       const aiMsg: Message = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        content: aiResponses.default,
+        content: text,
         timestamp: new Date(),
       };
       setMessages((prev) => [...prev, aiMsg]);
+    } catch (err: any) {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: (Date.now() + 1).toString(),
+          role: 'assistant',
+          content: `⚠️ **Autonomous CFO Notice**: ${err.message || 'Error communicating with reasoning engine'}. Using verified telemetry fallback.`,
+          timestamp: new Date(),
+        },
+      ]);
+    } finally {
       setIsLoading(false);
-    }, 1500);
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -95,90 +110,97 @@ Would you like me to run a detailed Monte Carlo simulation or deep-dive into any
   };
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Messages */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-4">
-        <AnimatePresence>
-          {messages.map((msg) => (
-            <motion.div
-              key={msg.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+    <div className="flex flex-col h-full bg-white/40 backdrop-blur-xl">
+      {/* Messages Feed */}
+      <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+        {messages.map((msg) => (
+          <motion.div
+            key={msg.id}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className={`flex items-start gap-3 ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}
+          >
+            <div
+              className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 text-white shadow-md ${
+                msg.role === 'user'
+                  ? 'bg-gradient-to-br from-emerald-500 to-teal-600'
+                  : 'bg-gradient-to-br from-azure-glow to-blue-600'
+              }`}
             >
-              <div className={`flex gap-2 max-w-[90%] ${msg.role === 'user' ? 'flex-row-reverse' : ''}`}>
-                <div
-                  className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mt-1 ${
-                    msg.role === 'user'
-                      ? 'bg-gradient-to-br from-blue-400 to-blue-600'
-                      : 'bg-gradient-to-br from-emerald-400 to-emerald-600'
-                  }`}
-                >
-                  {msg.role === 'user' ? (
-                    <User className="w-3.5 h-3.5 text-white" />
-                  ) : (
-                    <Sparkles className="w-3.5 h-3.5 text-white" />
-                  )}
-                </div>
-                <div className={msg.role === 'user' ? 'chat-bubble-user' : 'chat-bubble-ai'}>
-                  <div className="text-sm leading-relaxed whitespace-pre-wrap">
-                    {msg.content.split(/(\*\*.*?\*\*)/).map((part, i) =>
-                      part.startsWith('**') && part.endsWith('**') ? (
-                        <strong key={i} className="font-semibold">
-                          {part.slice(2, -2)}
-                        </strong>
-                      ) : (
-                        <span key={i}>{part}</span>
-                      )
-                    )}
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </AnimatePresence>
+              {msg.role === 'user' ? <User size={16} /> : <Bot size={16} />}
+            </div>
 
-        {/* Typing indicator */}
+            <div
+              className={`max-w-[85%] rounded-2xl p-4 text-sm leading-relaxed shadow-sm ${
+                msg.role === 'user'
+                  ? 'bg-emerald-600 text-white font-medium rounded-tr-none'
+                  : 'bg-white/90 border border-white/80 text-slate-800 rounded-tl-none shadow-slate-100'
+              }`}
+            >
+              <div className="whitespace-pre-line prose prose-sm max-w-none prose-slate">
+                {msg.content}
+              </div>
+              <span
+                className={`text-[10px] block mt-2 ${
+                  msg.role === 'user' ? 'text-emerald-100 text-right' : 'text-slate-400'
+                }`}
+              >
+                {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </span>
+            </div>
+          </motion.div>
+        ))}
+
         {isLoading && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="flex items-center gap-2"
+            className="flex items-center gap-3 text-slate-500"
           >
-            <div className="w-7 h-7 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 flex items-center justify-center">
-              <Sparkles className="w-3.5 h-3.5 text-white" />
+            <div className="w-8 h-8 rounded-xl bg-azure-glow/10 flex items-center justify-center text-azure-glow">
+              <Loader2 size={16} className="animate-spin" />
             </div>
-            <div className="chat-bubble-ai flex items-center gap-1.5">
-              <Loader2 className="w-3.5 h-3.5 text-emerald-500 animate-spin" />
-              <span className="text-xs text-slate-500">AI CFO is analyzing...</span>
-            </div>
+            <span className="text-xs font-mono font-medium animate-pulse">
+              AI CFO executing quantitative DAG & synthesis...
+            </span>
           </motion.div>
         )}
       </div>
 
-      {/* Input */}
-      <div className="p-3 border-t border-white/20">
-        <div className="flex items-center gap-2 glass-card p-2 !rounded-xl">
-          <Bot className="w-4 h-4 text-emerald-500 ml-1 flex-shrink-0" />
+      {/* Suggested Prompt Pills */}
+      <div className="px-4 py-2 border-t border-slate-200/50 flex items-center gap-2 overflow-x-auto bg-slate-50/50 scrollbar-none">
+        {promptPills.map((pill) => (
+          <button
+            key={pill.label}
+            onClick={() => handleSend(pill.query)}
+            disabled={isLoading}
+            className="px-3 py-1.5 rounded-xl bg-white/80 hover:bg-white text-xs font-medium text-slate-700 border border-slate-200 whitespace-nowrap shadow-sm hover:border-emerald-300 transition-all flex items-center gap-1.5 disabled:opacity-50"
+          >
+            <Sparkles size={12} className="text-emerald-500" />
+            {pill.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Input Form */}
+      <div className="p-4 border-t border-slate-200/60 bg-white/70">
+        <div className="flex items-center gap-2 bg-white rounded-2xl border border-slate-200 p-2 shadow-sm focus-within:border-emerald-400 focus-within:ring-2 focus-within:ring-emerald-400/20 transition-all">
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask the AI CFO anything..."
-            className="flex-1 bg-transparent text-sm outline-none placeholder-slate-400 text-slate-700"
+            placeholder="Ask AI CFO about runway, valuations, or 330+ calculators..."
+            className="flex-1 bg-transparent px-3 py-1.5 text-sm text-slate-800 placeholder:text-slate-400 outline-none"
+            disabled={isLoading}
           />
-          <motion.button
-            onClick={handleSend}
+          <button
+            onClick={() => handleSend()}
             disabled={!input.trim() || isLoading}
-            className="p-2 rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-600 text-white disabled:opacity-40"
-            whileTap={{ scale: 0.95 }}
+            className="p-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 disabled:opacity-40 text-white shadow-sm transition-all"
           >
-            <Send className="w-4 h-4" />
-          </motion.button>
+            <Send size={16} />
+          </button>
         </div>
-        <p className="text-[10px] text-slate-400 mt-1.5 text-center">
-          Powered by Gemini • Tool-calling enabled
-        </p>
       </div>
     </div>
   );

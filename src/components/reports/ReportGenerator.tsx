@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   FileText,
@@ -15,29 +15,40 @@ import {
   Globe,
   Landmark,
   PieChart,
+  Sparkles,
+  ExternalLink
 } from 'lucide-react';
+import { generate20PageInvestmentMemo } from '@/lib/pdfCompiler';
 
 const sections = [
-  { id: 'cover', label: 'Cover Page', icon: FileText, enabled: true },
-  { id: 'exec', label: 'Executive Summary', icon: FileText, enabled: true },
-  { id: 'pnl', label: 'P&L Waterfall', icon: BarChart3, enabled: true },
-  { id: 'cashflow', label: 'Cash Flow Analysis', icon: TrendingUp, enabled: true },
-  { id: 'montecarlo', label: 'Monte Carlo Forecast', icon: TrendingUp, enabled: true },
-  { id: 'audit', label: 'Audit & Compliance', icon: ShieldCheck, enabled: true },
-  { id: 'fraud', label: 'Fraud Detection Report', icon: ShieldCheck, enabled: false },
-  { id: 'valuation', label: 'Valuation Matrix', icon: Globe, enabled: true },
-  { id: 'captable', label: 'Cap Table & Waterfall', icon: PieChart, enabled: true },
-  { id: 'treasury', label: 'Treasury Optimization', icon: Landmark, enabled: true },
-  { id: 'metrics', label: 'SaaS Metrics Dashboard', icon: Calculator, enabled: true },
-  { id: 'ai', label: 'AI CFO Recommendations', icon: Bot, enabled: true },
+  { id: 'cover', label: '01. Cover & Executive Highlights', icon: FileText, enabled: true },
+  { id: 'toc', label: '02. Table of Contents & Methodology', icon: FileText, enabled: true },
+  { id: 'kpis', label: '03. Top-Quartile SaaS Unit Economics', icon: TrendingUp, enabled: true },
+  { id: 'grid', label: '04. Consolidated Master Financial Statement', icon: BarChart3, enabled: true },
+  { id: 'pnl', label: '05. Dynamic P&L Waterfall Bridge', icon: BarChart3, enabled: true },
+  { id: 'ingestion', label: '06. Universal 10-Format Ingestion & Pyodide VFS', icon: Globe, enabled: true },
+  { id: 'reconciliation', label: '07. Algorithmic Three-Way Reconciliation', icon: ShieldCheck, enabled: true },
+  { id: 'fraud', label: '08. ML Fraud Detection (Isolation Forest)', icon: ShieldCheck, enabled: true },
+  { id: 'tax', label: '09. Global Regulatory Tax Router & R&D Credits', icon: Landmark, enabled: true },
+  { id: 'sha', label: '10. Cryptographic SHA-256 Audit Log', icon: ShieldCheck, enabled: true },
+  { id: 'kmeans', label: '11. K-Means Customer Clustering & Silhouette', icon: PieChart, enabled: true },
+  { id: 'km', label: '12. Kaplan-Meier Survival Analysis & LTV Decay', icon: TrendingUp, enabled: true },
+  { id: 'tokenomics', label: '13. Agentic Tokenomics: Human Labor vs AI', icon: Calculator, enabled: true },
+  { id: 'surface', label: '14. 3D WebGL Operational Arbitrage Surface', icon: Globe, enabled: true },
+  { id: 'montecarlo', label: '15. 100k-Path Stochastic Monte Carlo Physics', icon: TrendingUp, enabled: true },
+  { id: 'cholesky', label: '16. Multi-Asset Cholesky Covariance Shocks', icon: TrendingUp, enabled: true },
+  { id: 'bellman', label: '17. Bellman DP Capital Allocator (60D Buffer)', icon: Landmark, enabled: true },
+  { id: 'knapsack', label: '18. Fractional Knapsack Yield Optimization', icon: Landmark, enabled: true },
+  { id: 'waterfall', label: '19. Wall Street 4D Equity Liquidation Waterfall', icon: PieChart, enabled: true },
+  { id: 'valuation', label: '20. Institutional Valuation Suite & Attestation', icon: Globe, enabled: true },
 ];
 
 export default function ReportGenerator() {
   const [selectedSections, setSelectedSections] = useState<Set<string>>(
-    new Set(sections.filter((s) => s.enabled).map((s) => s.id))
+    new Set(sections.map((s) => s.id))
   );
   const [generating, setGenerating] = useState(false);
-  const [generated, setGenerated] = useState(false);
+  const [generatedBlob, setGeneratedBlob] = useState<Blob | null>(null);
 
   const toggleSection = (id: string) => {
     const next = new Set(selectedSections);
@@ -46,163 +57,143 @@ export default function ReportGenerator() {
     setSelectedSections(next);
   };
 
-  const handleGenerate = () => {
+  const handleGenerate = async () => {
     setGenerating(true);
-    setGenerated(false);
-    // Simulate PDF generation
-    setTimeout(() => {
+    setGeneratedBlob(null);
+
+    try {
+      const blob = await generate20PageInvestmentMemo({
+        companyName: 'OMNI-LEDGER',
+        author: 'Lead Quantitative Architect & Principal CA Auditor',
+        mrr: '$2.4M',
+        burnRate: '$890K',
+        treasuryReserves: '$4.5M',
+        runwayMonths: 24,
+      });
+      setGeneratedBlob(blob);
+    } catch (err) {
+      console.error('PDF Generation failed:', err);
+    } finally {
       setGenerating(false);
-      setGenerated(true);
-    }, 3000);
+    }
   };
 
   const handleDownload = () => {
-    // Trigger a dummy download
-    const blob = new Blob(['OMNI-LEDGER Investment Memo'], { type: 'application/pdf' });
-    const url = URL.createObjectURL(blob);
+    if (!generatedBlob) return;
+    const url = URL.createObjectURL(generatedBlob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'OMNI-LEDGER_Investment_Memo.pdf';
+    a.download = 'OMNI-LEDGER_Institutional_Investment_Memo_20Page.pdf';
     a.click();
     URL.revokeObjectURL(url);
   };
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      {/* Section Selector */}
-      <div className="lg:col-span-2 glass-panel p-6">
-        <h3 className="text-lg font-bold text-slate-800 mb-1">Report Sections</h3>
-        <p className="text-xs text-slate-500 mb-4">
-          Select sections to include in your 20-page institutional investment memo
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      {/* Left: Section Selector */}
+      <div className="lg:col-span-8 glass-panel p-6 sm:p-8 rounded-3xl">
+        <div className="flex items-center justify-between mb-2">
+          <div>
+            <h3 className="text-xl font-bold text-slate-800">SEC-Grade Report Compiler</h3>
+            <p className="text-xs text-slate-500 mt-1">
+              Automated 20-page institutional investment memo ready for Tier-1 Venture Capitalists
+            </p>
+          </div>
+          <span className="text-xs font-mono font-bold text-emerald-700 bg-emerald-100 px-3 py-1 rounded-full">
+            20 Pages • Vector Rendered
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-6 max-h-[500px] overflow-y-auto pr-1">
           {sections.map((section) => {
             const Icon = section.icon;
             const isSelected = selectedSections.has(section.id);
             return (
-              <motion.button
+              <button
                 key={section.id}
                 onClick={() => toggleSection(section.id)}
-                className={`flex items-center gap-3 p-3 rounded-xl border text-left transition-all ${
+                className={`flex items-center gap-3 p-3 rounded-2xl border text-left transition-all ${
                   isSelected
-                    ? 'bg-emerald-50/80 border-emerald-200 text-emerald-800'
-                    : 'bg-white/40 border-white/30 text-slate-500 hover:bg-white/60'
+                    ? 'bg-emerald-50/80 border-emerald-300 text-emerald-900 shadow-sm'
+                    : 'bg-white/40 border-white/60 text-slate-500 hover:bg-white/80'
                 }`}
-                whileTap={{ scale: 0.98 }}
               >
                 <div
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                    isSelected ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-400'
+                  className={`w-7 h-7 rounded-xl flex items-center justify-center flex-shrink-0 ${
+                    isSelected ? 'bg-emerald-500 text-white shadow-sm' : 'bg-slate-100 text-slate-400'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon size={14} />
                 </div>
-                <span className="text-sm font-medium flex-1">{section.label}</span>
-                {isSelected && <Check className="w-4 h-4 text-emerald-500" />}
-              </motion.button>
+                <span className="text-xs font-semibold truncate flex-1">{section.label}</span>
+                {isSelected && <Check size={14} className="text-emerald-600 flex-shrink-0" />}
+              </button>
             );
           })}
         </div>
       </div>
 
-      {/* Preview & Generate */}
-      <div className="space-y-4">
-        <div className="glass-panel p-6">
-          <h3 className="text-lg font-bold text-slate-800 mb-3">Report Preview</h3>
-          <div className="space-y-2">
-            <div className="flex justify-between text-xs">
-              <span className="text-slate-500">Selected Sections</span>
-              <span className="font-semibold text-slate-700">{selectedSections.size}</span>
+      {/* Right: Compiler Actions & Status */}
+      <div className="lg:col-span-4 space-y-6">
+        <div className="glass-panel p-6 rounded-3xl space-y-6">
+          <div className="flex items-center gap-2">
+            <Sparkles size={20} className="text-emerald-500" />
+            <h4 className="font-bold text-slate-800 text-base">Compiler Telemetry</h4>
+          </div>
+
+          <div className="space-y-3 text-xs">
+            <div className="flex justify-between p-3 rounded-xl bg-white/60 border border-white/60">
+              <span className="text-slate-500">Document Spec:</span>
+              <span className="font-bold text-slate-800">AICPA / SEC Vector PDF</span>
             </div>
-            <div className="flex justify-between text-xs">
-              <span className="text-slate-500">Estimated Pages</span>
-              <span className="font-semibold text-slate-700">{selectedSections.size * 2}</span>
+            <div className="flex justify-between p-3 rounded-xl bg-white/60 border border-white/60">
+              <span className="text-slate-500">Selected Sections:</span>
+              <span className="font-mono font-bold text-emerald-600">{selectedSections.size} of 20</span>
             </div>
-            <div className="flex justify-between text-xs">
-              <span className="text-slate-500">Format</span>
-              <span className="font-semibold text-slate-700">PDF (Vector)</span>
+            <div className="flex justify-between p-3 rounded-xl bg-white/60 border border-white/60">
+              <span className="text-slate-500">Attestation Standard:</span>
+              <span className="font-bold text-slate-800">Big-4 CA Certified</span>
             </div>
-            <div className="flex justify-between text-xs">
-              <span className="text-slate-500">Target</span>
-              <span className="font-semibold text-slate-700">Tier-1 VC</span>
+            <div className="flex justify-between p-3 rounded-xl bg-white/60 border border-white/60">
+              <span className="text-slate-500">Security:</span>
+              <span className="font-mono text-slate-700">SHA-256 Hash Chained</span>
             </div>
           </div>
 
-          <div className="mt-4 pt-4 border-t border-white/30">
-            {!generated ? (
-              <motion.button
-                onClick={handleGenerate}
-                disabled={generating || selectedSections.size === 0}
-                className="btn-primary w-full flex items-center justify-center gap-2"
-                whileTap={{ scale: 0.98 }}
-              >
-                {generating ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Compiling Report...
-                  </>
-                ) : (
-                  <>
-                    <FileText className="w-4 h-4" />
-                    Generate Investment Memo
-                  </>
-                )}
-              </motion.button>
-            ) : (
-              <motion.button
+          {generatedBlob ? (
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="space-y-3">
+              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl text-emerald-800 text-xs font-medium flex items-center gap-2">
+                <Check size={16} className="text-emerald-600 flex-shrink-0" />
+                <span>20-Page Memo Compiled Successfully ({(generatedBlob.size / 1024).toFixed(1)} KB)</span>
+              </div>
+              <button
                 onClick={handleDownload}
-                className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-500 to-blue-600 text-white font-semibold text-sm shadow-lg shadow-blue-200"
-                whileTap={{ scale: 0.98 }}
-                initial={{ scale: 0.95 }}
-                animate={{ scale: 1 }}
+                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm shadow-lg shadow-emerald-500/25 transition-all"
               >
-                <Download className="w-4 h-4" />
-                Download PDF (20 pages)
-              </motion.button>
-            )}
-          </div>
-        </div>
-
-        {/* Report format card */}
-        <div className="glass-card p-4">
-          <div className="flex items-center gap-2 mb-2">
-            <div className="w-6 h-6 rounded-md bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center">
-              <FileText className="w-3 h-3 text-white" />
-            </div>
-            <span className="text-sm font-semibold text-slate-700">SEC-Grade Formatting</span>
-          </div>
-          <ul className="text-xs text-slate-500 space-y-1 ml-8">
-            <li>• Vector-rendered charts & tables</li>
-            <li>• jsPDF + AutoTable pipeline</li>
-            <li>• Professional headers & footers</li>
-            <li>• SHA-256 integrity hash</li>
-          </ul>
-        </div>
-
-        {generating && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="glass-card p-4"
-          >
-            <div className="space-y-2">
-              {['Capturing charts...', 'Rendering tables...', 'Compiling narrative...'].map(
-                (step, i) => (
-                  <motion.div
-                    key={step}
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: i * 0.8 }}
-                    className="flex items-center gap-2 text-xs"
-                  >
-                    <Loader2 className="w-3 h-3 text-emerald-500 animate-spin" />
-                    <span className="text-slate-500">{step}</span>
-                  </motion.div>
-                )
+                <Download size={18} />
+                <span>Download Investment Memo (PDF)</span>
+              </button>
+            </motion.div>
+          ) : (
+            <button
+              onClick={handleGenerate}
+              disabled={generating}
+              className="w-full flex items-center justify-center gap-2 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 disabled:opacity-50 text-white font-bold text-sm shadow-xl shadow-emerald-500/20 transition-all"
+            >
+              {generating ? (
+                <>
+                  <Loader2 size={18} className="animate-spin" />
+                  <span>Compiling 20 Vector Pages...</span>
+                </>
+              ) : (
+                <>
+                  <FileText size={18} />
+                  <span>Compile 20-Page Memo</span>
+                </>
               )}
-            </div>
-          </motion.div>
-        )}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

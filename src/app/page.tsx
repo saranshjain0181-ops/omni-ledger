@@ -23,9 +23,128 @@ import {
   Zap,
   Globe,
   Users,
+  History,
+  Sliders,
+  Sparkles,
+  Lock,
+  CalendarClock,
+  FileCheck,
+  Banknote,
+  GitBranch,
+  Brain,
+  KeyRound,
+  FolderLock,
+  ShieldAlert,
+  Share2,
+  Coins,
+  FileSpreadsheet,
+  Building,
+  Building2,
+  Leaf,
+  Radar,
+  Camera,
+  Tv2,
+  Activity,
+  Briefcase,
 } from 'lucide-react';
 
 // Dynamic imports for heavy components (SSR disabled)
+const ChronosTimeTravel = dynamic(
+  () => import('@/components/chronos/ChronosTimeTravel'),
+  { ssr: false }
+);
+const GovernanceConsole = dynamic(
+  () => import('@/components/governance/GovernanceConsole'),
+  { ssr: false }
+);
+const AskLedger = dynamic(
+  () => import('@/components/semantic/AskLedger'),
+  { ssr: false }
+);
+const ControlsTower = dynamic(
+  () => import('@/components/controls/ControlsTower'),
+  { ssr: false }
+);
+const CloseCockpit = dynamic(
+  () => import('@/components/close/CloseCockpit'),
+  { ssr: false }
+);
+const RevenueStudio = dynamic(
+  () => import('@/components/revenue/RevenueStudio'),
+  { ssr: false }
+);
+const WorkingCapitalAutopilot = dynamic(
+  () => import('@/components/workingcapital/WorkingCapitalAutopilot'),
+  { ssr: false }
+);
+const ScenarioBranchView = dynamic(
+  () => import('@/components/scenarios/ScenarioBranchView'),
+  { ssr: false }
+);
+const CausalWhyPanel = dynamic(
+  () => import('@/components/causal/CausalWhyPanel'),
+  { ssr: false }
+);
+const VeritasStudio = dynamic(
+  () => import('@/components/zkp/VeritasStudio'),
+  { ssr: false }
+);
+const VaultRoomView = dynamic(
+  () => import('@/components/dataroom/VaultRoomView'),
+  { ssr: false }
+);
+const CovenantGuardianView = dynamic(
+  () => import('@/components/covenants/CovenantGuardianView'),
+  { ssr: false }
+);
+const RiskGraphView = dynamic(
+  () => import('@/components/counterparty/RiskGraphView'),
+  { ssr: false }
+);
+const FXHedgeView = dynamic(
+  () => import('@/components/fx/FXHedgeView'),
+  { ssr: false }
+);
+const LivingBudgetView = dynamic(
+  () => import('@/components/planning/LivingBudgetView'),
+  { ssr: false }
+);
+const SovereignEdgeConsole = dynamic(
+  () => import('@/components/sovereignty/SovereignEdgeConsole'),
+  { ssr: false }
+);
+const ConsolidationStudioView = dynamic(
+  () => import('@/components/consolidation/ConsolidationStudioView'),
+  { ssr: false }
+);
+const LeaseAssetView = dynamic(
+  () => import('@/components/leases/LeaseAssetView'),
+  { ssr: false }
+);
+const WorkforcePlanningView = dynamic(
+  () => import('@/components/workforce/WorkforcePlanningView'),
+  { ssr: false }
+);
+const CarbonLedgerView = dynamic(
+  () => import('@/components/esg/CarbonLedgerView'),
+  { ssr: false }
+);
+const RegulatoryRadarView = dynamic(
+  () => import('@/components/regulatory/RegulatoryRadarView'),
+  { ssr: false }
+);
+const CaptureAnywhereView = dynamic(
+  () => import('@/components/capture/CaptureAnywhereView'),
+  { ssr: false }
+);
+const BoardroomView = dynamic(
+  () => import('@/components/boardroom/BoardroomView'),
+  { ssr: false }
+);
+const PeerPulseView = dynamic(
+  () => import('@/components/benchmarks/PeerPulseView'),
+  { ssr: false }
+);
 const SpatialCanvas = dynamic(
   () => import('@/components/canvas/SpatialCanvas'),
   { ssr: false, loading: () => <CanvasLoader /> }
@@ -127,6 +246,30 @@ const navItems = [
   { id: 'calculators', label: 'Calculators', icon: Calculator },
   { id: 'ai-cfo', label: 'AI CFO', icon: Bot },
   { id: 'reports', label: 'Reports', icon: FileText },
+  { id: 'chronos', label: 'Chronos Time-Travel', icon: History },
+  { id: 'governance', label: 'AI Governance', icon: Sliders },
+  { id: 'ask-ledger', label: 'Ask-Ledger (Semantic)', icon: Sparkles },
+  { id: 'controls', label: 'Controls & SoD', icon: Lock },
+  { id: 'sovereign', label: 'Sovereign Edge', icon: Globe },
+  { id: 'close', label: 'Continuous Close', icon: CalendarClock },
+  { id: 'revenue', label: 'Revenue Recognition', icon: FileCheck },
+  { id: 'working-capital', label: 'Working Capital Autopilot', icon: Banknote },
+  { id: 'scenarios', label: 'Parallel Books (Forks)', icon: GitBranch },
+  { id: 'causal', label: 'Causal Why Engine', icon: Brain },
+  { id: 'veritas', label: 'ZK Proofs (Veritas)', icon: KeyRound },
+  { id: 'dataroom', label: 'Vault Data Room', icon: FolderLock },
+  { id: 'covenants', label: 'Covenant & Credit Guardian', icon: ShieldAlert },
+  { id: 'counterparty', label: 'Counterparty Risk Graph', icon: Share2 },
+  { id: 'fx-hedge', label: 'FX Exposure & Hedging', icon: Coins },
+  { id: 'living-budget', label: 'Living Budget & Forecast', icon: FileSpreadsheet },
+  { id: 'consolidation', label: 'Multi-GAAP Consolidation', icon: Building },
+  { id: 'leases', label: 'Lease & Asset Lifecycle', icon: Building2 },
+  { id: 'workforce', label: 'Workforce & Headcount Plan', icon: Briefcase },
+  { id: 'esg-carbon', label: 'ESG & Carbon Ledger', icon: Leaf },
+  { id: 'regulatory-radar', label: 'Regulatory Change Radar', icon: Radar },
+  { id: 'capture', label: 'Capture Anywhere Intake', icon: Camera },
+  { id: 'boardroom', label: 'Boardroom Mode', icon: Tv2 },
+  { id: 'peer-pulse', label: 'Peer Pulse Benchmarks', icon: Activity },
 ];
 
 const dashboardMetrics = [
@@ -248,6 +391,174 @@ export default function HomePage() {
           <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
             <SectionHeader title="SEC-Grade Report Compiler" subtitle="Automated institutional investment memo generation" />
             <ReportGenerator />
+          </div>
+        );
+      case 'chronos':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="Chronos Bitemporal Time-Travel Ledger" subtitle="Dual-axis inspection: What occurred then vs. What was known then" />
+            <ChronosTimeTravel />
+          </div>
+        );
+      case 'governance':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="AI Flight Recorder & Governance" subtitle="Autonomy dials, dual-model quarantined reader, and black-box replay" />
+            <GovernanceConsole />
+          </div>
+        );
+      case 'ask-ledger':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="Ask-Ledger & Semantic Metrics Layer" subtitle="Metrics-as-code query compiler with zero SQL hallucination" />
+            <AskLedger />
+          </div>
+        );
+      case 'controls':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="Continuous Controls & SoD Guardian" subtitle="100% population policy testing and AI toxic combination simulation" />
+            <ControlsTower />
+          </div>
+        );
+      case 'sovereign':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="Sovereign Edge & Extension Fabric" subtitle="Jurisdictional data passports, WASM capability sandboxes, and local-first encryption" />
+            <SovereignEdgeConsole />
+          </div>
+        );
+      case 'close':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="Continuous Close Orchestrator" subtitle="Automated nightly accruals, DAG dependency critical path, and period lockdown" />
+            <CloseCockpit />
+          </div>
+        );
+      case 'revenue':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="Revenue Recognition Studio" subtitle="ASC 606 / IFRS 15 5-step contract model, relative SSP allocation, and modification advisor" />
+            <RevenueStudio />
+          </div>
+        );
+      case 'working-capital':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="Working-Capital Autopilot" subtitle="Early-payment implied yield arbitrage vs. Treasury rates and predictive AR collections" />
+            <WorkingCapitalAutopilot />
+          </div>
+        );
+      case 'scenarios':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="Ledger Forks & Scenario Branches" subtitle="Copy-on-write branching, structured interventions, and zero re-keying promotion to plan" />
+            <ScenarioBranchView />
+          </div>
+        );
+      case 'causal':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="Causal 'Why' Engine" subtitle="Evidence-graded variance attribution with statistical refutation testing" />
+            <CausalWhyPanel />
+          </div>
+        );
+      case 'veritas':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="Zero-Knowledge Financial Proofs (Veritas)" subtitle="Prove solvency, ARR thresholds, and covenant metrics without leaking ledger rows" />
+            <VeritasStudio />
+          </div>
+        );
+      case 'dataroom':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="Selective-Disclosure Data Room" subtitle="Live virtual data room with dynamic pseudonymisation and invisible canary watermarks" />
+            <VaultRoomView />
+          </div>
+        );
+      case 'covenants':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="Covenant & Credit Guardian" subtitle="Executable debt agreements, headroom forecasting, breach probability distributions, and cure planning" />
+            <CovenantGuardianView />
+          </div>
+        );
+      case 'counterparty':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="Counterparty Risk Graph" subtitle="Entity resolution, shared employee-vendor account detection, and BEC wire diversion defense" />
+            <RiskGraphView />
+          </div>
+        );
+      case 'fx-hedge':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="FX Exposure & Hedge Accounting" subtitle="IFRS 9 / ASC 815 dollar-offset testing, natural currency netting, and OCI cash flow reserve" />
+            <FXHedgeView />
+          </div>
+        );
+      case 'living-budget':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="Living Budget & Rolling Forecast" subtitle="Driver-based 3-statement DAG, forecast tournament leaderboard, and 80% conformal intervals" />
+            <LivingBudgetView />
+          </div>
+        );
+      case 'consolidation':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="Multi-GAAP Consolidation Studio" subtitle="US GAAP, IFRS & Ind AS cross-border consolidation, CTA reserve, and elimination journals" />
+            <ConsolidationStudioView />
+          </div>
+        );
+      case 'leases':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="Lease & Asset Lifecycle Management" subtitle="ASC 842 / IFRS 16 ROU asset amortization, lease remeasurement, and Indian Companies Act dual depreciation" />
+            <LeaseAssetView />
+          </div>
+        );
+      case 'workforce':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="Workforce & Position Planning" subtitle="Position control, fully-loaded multipliers, stock-based compensation (SBC), and AI labor leverage" />
+            <WorkforcePlanningView />
+          </div>
+        );
+      case 'esg-carbon':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="ESG & Carbon Ledger" subtitle="Dual financial-carbon journal pairing, GHG Protocol Scopes 1/2/3, spend-to-activity progression, and CSRD attestation" />
+            <CarbonLedgerView />
+          </div>
+        );
+      case 'regulatory-radar':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="Regulatory Change Radar" subtitle="Global gazette monitor, bitemporal impact replay, and parallel book shadow mode" />
+            <RegulatoryRadarView />
+          </div>
+        );
+      case 'capture':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="Capture Anywhere Intake Pipeline" subtitle="Mobile camera, WhatsApp/UPI feeds, pixel-provenance bounding box overlay, and pHash duplicate defense" />
+            <CaptureAnywhereView />
+          </div>
+        );
+      case 'boardroom':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="Boardroom Mode: Meeting-to-Ledger" subtitle="Real-time speech claim cross-examination, contradiction gate, and ratified scenario-linked resolutions" />
+            <BoardroomView />
+          </div>
+        );
+      case 'peer-pulse':
+        return (
+          <div className="space-y-6 p-6 overflow-y-auto max-h-[calc(100vh-4rem)]">
+            <SectionHeader title="Peer Pulse: Federated Private Benchmarks" subtitle="Secure Multi-Party Aggregation (SecAgg), (ε, δ)-differential privacy noise budgeting, and cohort quartiles" />
+            <PeerPulseView />
           </div>
         );
       default:
